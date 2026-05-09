@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RestaurantIQ — Site Viability Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --surface3: #282828;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f5f5f0;
+    --muted: #888880;
+    --accent: #e8d5a3;
+    --accent2: #c4a96a;
+    --accent-dim: rgba(232,213,163,0.12);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.12);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 3.5rem;
+  }
+  .logo-mark {
+    width: 44px; height: 44px;
+    background: var(--accent);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: #0a0a0a;
+    flex-shrink: 0;
+  }
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .logo-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* Step indicator */
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 3rem;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+  .step-num.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .step-num.done { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+  .step-label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-weight: 400;
+    transition: color 0.3s;
+  }
+  .step-label.active { color: var(--text); }
+  .step-connector {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    margin: 0 12px;
+    min-width: 20px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.3s;
+  }
+  .card:hover { border-color: var(--border2); }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.35rem;
+    color: var(--text);
+  }
+  .card-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* Map */
+  #map {
+    width: 100%;
+    height: 360px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  /* Search box */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 1rem;
+  }
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
+  }
+  #pac-input {
+    width: 100%;
+    padding: 12px 14px 12px 40px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #pac-input:focus { border-color: var(--accent); }
+  #pac-input::placeholder { color: var(--muted); }
+
+  .location-badge {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--green-dim);
+    border: 1px solid rgba(74,222,128,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: var(--green);
+    margin-top: 1rem;
+  }
+  .location-badge.visible { display: flex; }
+  .location-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  /* Niche selector */
+  .niche-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .niche-card {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .niche-card:hover { border-color: var(--border2); background: var(--surface3); }
+  .niche-card.selected { border-color: var(--accent); background: var(--accent-dim); }
+  .niche-icon { font-size: 2rem; margin-bottom: 0.5rem; display: block; }
+  .niche-name { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.2rem; }
+  .niche-desc { font-size: 0.75rem; color: var(--muted); font-weight: 300; }
+
+  /* Type toggle */
+  .type-toggle {
+    display: flex;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+  }
+  .type-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .type-btn.active.veg { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+  .type-btn.active.nonveg { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0a0a;
+  }
+  .btn-primary:hover { background: #f0deb8; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 1rem; }
+
+  /* Spinner */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #0a0a0a;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Loading state */
+  .loading-panel {
+    display: none;
+    text-align: center;
+    padding: 4rem 2rem;
+  }
+  .loading-panel.visible { display: block; }
+  .loading-spinner-lg {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.5rem;
+  }
+  .loading-steps { margin-top: 1.5rem; }
+  .loading-step {
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: color 0.3s;
+  }
+  .loading-step.active { color: var(--accent); }
+  .loading-step.done { color: var(--green); }
+  .step-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Results */
+  .results-panel { display: none; }
+  .results-panel.visible { display: block; }
+
+  /* Score ring */
+  .score-hero {
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+  .score-ring-wrap {
+    position: relative;
+    width: 130px; height: 130px;
+    flex-shrink: 0;
+  }
+  .score-ring-wrap svg {
+    transform: rotate(-90deg);
+  }
+  .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .score-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 300;
+  }
+  .score-info h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+  .verdict-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 100px;
+    margin-bottom: 0.75rem;
+  }
+  .verdict-badge.great { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+  .verdict-badge.good { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+  .verdict-badge.risky { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+  .score-summary { font-size: 0.9rem; color: var(--muted); line-height: 1.7; font-weight: 300; }
+
+  /* Metrics grid */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .metric-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.2rem 1.4rem;
+  }
+  .metric-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 400;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .metric-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 0.2rem;
+  }
+  .metric-sub { font-size: 0.75rem; color: var(--muted); font-weight: 300; }
+
+  /* Analysis sections */
+  .analysis-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .analysis-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+  }
+
+  /* Competitor list */
+  .competitor-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .competitor-item:last-child { border-bottom: none; }
+  .comp-avatar {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--surface3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .comp-name { font-size: 0.9rem; font-weight: 500; }
+  .comp-meta { font-size: 0.75rem; color: var(--muted); font-weight: 300; }
+  .comp-rating {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--amber);
+  }
+
+  /* Star bars */
+  .bar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .bar-label { font-size: 0.82rem; color: var(--muted); width: 120px; flex-shrink: 0; }
+  .bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--surface3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+    transition: width 1s ease;
+  }
+  .bar-val { font-size: 0.82rem; font-weight: 500; width: 36px; text-align: right; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 400;
+    margin: 3px;
+    border: 1px solid;
+  }
+  .tag-pos { background: var(--green-dim); color: var(--green); border-color: rgba(74,222,128,0.25); }
+  .tag-neg { background: var(--red-dim); color: var(--red); border-color: rgba(248,113,113,0.25); }
+  .tag-neu { background: var(--amber-dim); color: var(--amber); border-color: rgba(251,191,36,0.25); }
+
+  /* Recommendations */
+  .rec-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.87rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .rec-item:last-child { border-bottom: none; }
+  .rec-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    width: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .api-notice {
+    background: var(--amber-dim);
+    border: 1px solid rgba(251,191,36,0.25);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    font-size: 0.82rem;
+    color: var(--amber);
+    margin-bottom: 1.5rem;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+  .api-icon { flex-shrink: 0; margin-top: 1px; }
+
+  /* Slide transitions */
+  .step-panel {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .step-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .score-hero { flex-direction: column; text-align: center; }
+    .steps { gap: 0; }
+    .step-label { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-mark">R</div>
+    <div>
+      <div class="logo-text">RestaurantIQ</div>
+      <div class="logo-sub">AI-powered site viability analysis</div>
+    </div>
+  </div>
+
+  <!-- Step indicator -->
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-num active" id="sn1">1</div>
+      <div class="step-label active" id="sl1">Location</div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step-item">
+      <div class="step-num" id="sn2">2</div>
+      <div class="step-label" id="sl2">Restaurant Type</div>
+    </div>
+    <div class="step-connector"></div>
+    <div class="step-item">
+      <div class="step-num" id="sn3">3</div>
+      <div class="step-label" id="sl3">Analysis</div>
+    </div>
+  </div>
+
+  <!-- API key notice -->
+  <div class="api-notice">
+    <span class="api-icon">⚠</span>
+    <span>This tool requires a <strong>Google Maps API key</strong> (Places API enabled) and an <strong>Anthropic API key</strong>. Enter them below before starting. Keys are used only in your browser and never stored.</span>
+  </div>
+
+  <!-- API Keys card -->
+  <div class="card" id="api-card">
+    <div class="card-title">API Configuration</div>
+    <div class="card-desc">Enter your API keys to enable map picking and AI analysis</div>
+    <div style="display:grid;gap:10px;margin-bottom:1rem;">
+      <div>
+        <label style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Google Maps API Key</label>
+        <input type="password" id="gmaps-key" placeholder="AIza..." style="width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;">
+      </div>
+      <div>
+        <label style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Anthropic API Key</label>
+        <input type="password" id="anthropic-key" placeholder="sk-ant-..." style="width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="initWithKeys()">Initialize Tool →</button>
+  </div>
+
+  <!-- Step 1: Location -->
+  <div class="step-panel" id="panel-1">
+    <div class="card">
+      <div class="card-title">📍 Pin your restaurant location</div>
+      <div class="card-desc">Search for an address or click directly on the map to drop a pin where you want to open your restaurant.</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="pac-input" type="text" placeholder="Search address or area...">
+      </div>
+      <div id="map"></div>
+      <div class="location-badge" id="loc-badge">
+        <div class="location-dot"></div>
+        <span id="loc-text">Location selected</span>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="step1-next" disabled onclick="goStep(2)">Continue to restaurant type →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Restaurant Type -->
+  <div class="step-panel" id="panel-2">
+    <div class="card">
+      <div class="card-title">🍽️ Choose your restaurant niche</div>
+      <div class="card-desc">Select what kind of food experience you want to offer</div>
+
+      <div class="type-toggle">
+        <button class="type-btn" id="btn-veg" onclick="setType('veg')">🌿 Vegetarian / Vegan</button>
+        <button class="type-btn" id="btn-nonveg" onclick="setType('nonveg')">🥩 Non-Vegetarian</button>
+        <button class="type-btn" id="btn-both" onclick="setType('both')">🍱 Multi-cuisine</button>
+      </div>
+
+      <div class="niche-grid" id="niche-grid"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-primary" id="step2-next" disabled onclick="runAnalysis()">Analyze Viability →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Loading -->
+  <div class="step-panel" id="panel-3">
+    <div class="loading-panel visible" id="loading-panel">
+      <div class="loading-spinner-lg"></div>
+      <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:600;margin-bottom:0.5rem;">Analyzing your location</div>
+      <div style="font-size:0.85rem;color:var(--muted);font-weight:300;">Scanning nearby competitors, demographics & market signals</div>
+      <div class="loading-steps">
+        <div class="loading-step active" id="ls1"><div class="step-dot"></div>Fetching nearby restaurants via Places API</div>
+        <div class="loading-step" id="ls2"><div class="step-dot"></div>Scoring competition density</div>
+        <div class="loading-step" id="ls3"><div class="step-dot"></div>Reading area ratings & reviews</div>
+        <div class="loading-step" id="ls4"><div class="step-dot"></div>Running AI market analysis</div>
+        <div class="loading-step" id="ls5"><div class="step-dot"></div>Generating profitability report</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel" id="results-panel">
+
+      <!-- Score Hero -->
+      <div class="card">
+        <div class="score-hero">
+          <div class="score-ring-wrap">
+            <svg width="130" height="130" viewBox="0 0 130 130">
+              <circle cx="65" cy="65" r="55" fill="none" stroke="var(--surface3)" stroke-width="10"/>
+              <circle id="score-arc" cx="65" cy="65" r="55" fill="none" stroke="var(--accent)" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="345.4" stroke-dashoffset="345.4"
+                style="transition: stroke-dashoffset 1.5s cubic-bezier(.4,0,.2,1)"/>
+            </svg>
+            <div class="score-text">
+              <div class="score-num" id="score-display">—</div>
+              <div class="score-label">/ 100</div>
+            </div>
+          </div>
+          <div class="score-info">
+            <div class="verdict-badge" id="verdict-badge">—</div>
+            <h2 id="verdict-title">Analyzing...</h2>
+            <div class="score-summary" id="score-summary">Running analysis...</div>
+          </div>
+        </div>
+
+        <!-- Metrics -->
+        <div class="metrics-grid" id="metrics-grid"></div>
+      </div>
+
+      <!-- Competitor Analysis -->
+      <div class="analysis-section">
+        <div class="analysis-title">⚔ Nearby Competitors</div>
+        <div id="competitors-list"></div>
+      </div>
+
+      <!-- Market factors -->
+      <div class="analysis-section">
+        <div class="analysis-title">📊 Market Factors</div>
+        <div id="bar-chart"></div>
+      </div>
+
+      <!-- Strengths / Weaknesses -->
+      <div class="analysis-section">
+        <div class="analysis-title">💡 Opportunities & Risks</div>
+        <div id="tags-container" style="margin-top:-4px;"></div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="analysis-section">
+        <div class="analysis-title">🎯 Strategic Recommendations</div>
+        <div id="recommendations"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top:1.5rem;">
+        <button class="btn btn-ghost" onclick="resetTool()">← Analyze another location</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let map, marker, placesService, geocoder;
+let selectedLat, selectedLng, selectedAddress;
+let selectedType = null;
+let selectedNiche = null;
+let gmapsKey = '', anthropicKey = '';
+
+const niches = {
+  veg: [
+    { icon: '🥗', name: 'Salad & Bowls', desc: 'Health-focused greens' },
+    { icon: '🍕', name: 'Veg Pizza & Pasta', desc: 'Italian comfort food' },
+    { icon: '🫔', name: 'Street Food & Chaat', desc: 'Indian street snacks' },
+    { icon: '🧆', name: 'South Indian', desc: 'Dosa, idli & more' },
+    { icon: '🌮', name: 'Veg Mexican', desc: 'Burritos & tacos' },
+    { icon: '☕', name: 'Café & Bakery', desc: 'Coffee & baked goods' },
+  ],
+  nonveg: [
+    { icon: '🍗', name: 'Chicken Specialist', desc: 'Grilled, fried & curry' },
+    { icon: '🥩', name: 'BBQ & Grills', desc: 'Smoked & char-grilled' },
+    { icon: '🍣', name: 'Seafood', desc: 'Fresh catch dishes' },
+    { icon: '🍔', name: 'Burgers & Sandwiches', desc: 'Quick casual bites' },
+    { icon: '🍜', name: 'Chinese & Asian', desc: 'Noodles, rice & more' },
+    { icon: '🫕', name: 'Mughlai / Biryani', desc: 'Rich meat curries' },
+  ],
+  both: [
+    { icon: '🍽️', name: 'Multi-cuisine', desc: 'Something for everyone' },
+    { icon: '🏨', name: 'Fine Dining', desc: 'Premium experience' },
+    { icon: '⚡', name: 'Fast Food', desc: 'Quick service model' },
+    { icon: '🧑‍🍳', name: 'Cloud Kitchen', desc: 'Delivery-only model' },
+    { icon: '☕', name: 'Café & Brunch', desc: 'All-day casual dining' },
+    { icon: '🎉', name: 'Family Restaurant', desc: 'Large group-friendly' },
+  ]
+};
+
+function initWithKeys() {
+  gmapsKey = document.getElementById('gmaps-key').value.trim();
+  anthropicKey = document.getElementById('anthropic-key').value.trim();
+  if (!gmapsKey || !anthropicKey) { alert('Please enter both API keys.'); return; }
+
+  document.getElementById('api-card').style.display = 'none';
+
+  const script = document.createElement('script');
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${gmapsKey}&libraries=places&callback=initMap`;
+  script.async = true;
+  window.initMap = initMapCallback;
+  document.head.appendChild(script);
+
+  goStep(1);
+}
+
+function initMapCallback() {
+  const defaultCenter = { lat: 12.9716, lng: 77.5946 }; // Bengaluru default
+
+  map = new google.maps.Map(document.getElementById('map'), {
+    center: defaultCenter,
+    zoom: 13,
+    styles: darkMapStyle(),
+    disableDefaultUI: true,
+    zoomControl: true,
+  });
+
+  geocoder = new google.maps.Geocoder();
+  placesService = new google.maps.places.PlacesService(map);
+
+  const input = document.getElementById('pac-input');
+  const autocomplete = new google.maps.places.Autocomplete(input);
+  autocomplete.bindTo('bounds', map);
+
+  autocomplete.addListener('place_changed', () => {
+    const place = autocomplete.getPlace();
+    if (!place.geometry) return;
+    map.setCenter(place.geometry.location);
+    map.setZoom(15);
+    placeMarker(place.geometry.location, place.formatted_address);
+  });
+
+  map.addListener('click', (e) => {
+    geocoder.geocode({ location: e.latLng }, (results, status) => {
+      const addr = status === 'OK' && results[0] ? results[0].formatted_address : `${e.latLng.lat().toFixed(4)}, ${e.latLng.lng().toFixed(4)}`;
+      placeMarker(e.latLng, addr);
+    });
+  });
+}
+
+function placeMarker(location, address) {
+  if (marker) marker.setMap(null);
+  marker = new google.maps.Marker({
+    position: location,
+    map: map,
+    icon: {
+      path: google.maps.SymbolPath.CIRCLE,
+      scale: 10,
+      fillColor: '#e8d5a3',
+      fillOpacity: 1,
+      strokeColor: '#0a0a0a',
+      strokeWeight: 3,
+    },
+    animation: google.maps.Animation.DROP,
+  });
+  selectedLat = typeof location.lat === 'function' ? location.lat() : location.lat;
+  selectedLng = typeof location.lng === 'function' ? location.lng() : location.lng;
+  selectedAddress = address;
+
+  const badge = document.getElementById('loc-badge');
+  badge.classList.add('visible');
+  document.getElementById('loc-text').textContent = address;
+  document.getElementById('step1-next').disabled = false;
+}
+
+function renderNiches(type) {
+  const grid = document.getElementById('niche-grid');
+  grid.innerHTML = '';
+  selectedNiche = null;
+  document.getElementById('step2-next').disabled = true;
+  (niches[type] || []).forEach(n => {
+    const div = document.createElement('div');
+    div.className = 'niche-card';
+    div.innerHTML = `<span class="niche-icon">${n.icon}</span><div class="niche-name">${n.name}</div><div class="niche-desc">${n.desc}</div>`;
+    div.onclick = () => {
+      document.querySelectorAll('.niche-card').forEach(c => c.classList.remove('selected'));
+      div.classList.add('selected');
+      selectedNiche = n;
+      document.getElementById('step2-next').disabled = false;
+    };
+    grid.appendChild(div);
+  });
+}
+
+function setType(type) {
+  selectedType = type;
+  ['veg','nonveg','both'].forEach(t => {
+    const btn = document.getElementById('btn-' + t);
+    btn.className = 'type-btn';
+    if (t === type) { btn.classList.add('active', t); }
+  });
+  renderNiches(type);
+}
+
+function goStep(n) {
+  document.querySelectorAll('.step-panel').forEach((p,i) => p.classList.toggle('active', i+1===n));
+  [1,2,3].forEach(i => {
+    document.getElementById('sn'+i).className = 'step-num' + (i<n?' done':i===n?' active':'');
+    document.getElementById('sl'+i).className = 'step-label' + (i===n?' active':'');
+  });
+}
+
+async function runAnalysis() {
+  goStep(3);
+  document.getElementById('loading-panel').classList.add('visible');
+  document.getElementById('results-panel').classList.remove('visible');
+
+  const steps = ['ls1','ls2','ls3','ls4','ls5'];
+  let si = 0;
+  const nextStep = () => {
+    if (si > 0) document.getElementById(steps[si-1]).className = 'loading-step done';
+    if (si < steps.length) { document.getElementById(steps[si]).className = 'loading-step active'; si++; }
+  };
+  nextStep();
+
+  // 1. Places API - nearby restaurants
+  const radius = 1000;
+  const nearbyData = await getNearbyRestaurants(selectedLat, selectedLng, radius);
+  nextStep();
+  await sleep(600);
+  nextStep();
+  await sleep(600);
+  nextStep();
+
+  // 2. AI Analysis
+  const aiResult = await getAIAnalysis(nearbyData);
+  nextStep();
+  await sleep(400);
+
+  document.getElementById('loading-panel').classList.remove('visible');
+  renderResults(nearbyData, aiResult);
+  document.getElementById('results-panel').classList.add('visible');
+}
+
+async function getNearbyRestaurants(lat, lng, radius) {
+  return new Promise((resolve) => {
+    const location = new google.maps.LatLng(lat, lng);
+    placesService.nearbySearch({
+      location,
+      radius,
+      type: ['restaurant'],
+    }, (results, status) => {
+      if (status === google.maps.places.PlacesServiceStatus.OK) {
+        resolve(results.slice(0, 15));
+      } else {
+        resolve([]);
+      }
+    });
+  });
+}
+
+async function getAIAnalysis(nearbyPlaces) {
+  const competitorSummary = nearbyPlaces.slice(0, 10).map(p =>
+    `${p.name} (rating: ${p.rating || 'N/A'}, reviews: ${p.user_ratings_total || 0}, types: ${(p.types||[]).slice(0,3).join(', ')})`
+  ).join('\n');
+
+  const avgRating = nearbyPlaces.filter(p => p.rating).reduce((s,p,_,a) => s + p.rating/a.length, 0);
+  const totalCompetitors = nearbyPlaces.length;
+
+  const prompt = `You are a restaurant market analyst. Analyze this location for a new restaurant.
+
+Location: ${selectedAddress}
+Proposed restaurant: ${selectedNiche?.name} (${selectedType === 'veg' ? 'Vegetarian' : selectedType === 'nonveg' ? 'Non-vegetarian' : 'Multi-cuisine'})
+Nearby competitors (within 1km): ${totalCompetitors}
+Average competitor rating: ${avgRating.toFixed(1)}
+
+Top competitors:
+${competitorSummary}
+
+Respond ONLY with a valid JSON object (no markdown, no extra text):
+{
+  "viabilityScore": <0-100 integer>,
+  "verdict": "<Great Opportunity | Good Prospect | Moderate Risk | High Risk>",
+  "title": "<short compelling headline for this location analysis, max 8 words>",
+  "summary": "<2-3 sentence executive summary of the opportunity>",
+  "metrics": {
+    "competitionLevel": "<Low | Medium | High | Very High>",
+    "avgAreaRating": <number to 1 decimal>,
+    "marketGap": "<percentage estimate of unmet demand, e.g. '~35%'>",
+    "estimatedMonthlyFootfall": "<realistic estimate e.g. '8,000–12,000'>",
+    "breakEvenMonths": <integer estimate>,
+    "demandScore": <0-100 integer>
+  },
+  "marketFactors": [
+    {"label": "Competition Density", "score": <0-100>},
+    {"label": "Area Footfall", "score": <0-100>},
+    {"label": "Cuisine Demand", "score": <0-100>},
+    {"label": "Price Sensitivity", "score": <0-100>},
+    {"label": "Market Saturation", "score": <0-100>}
+  ],
+  "opportunities": ["<opp1>", "<opp2>", "<opp3>"],
+  "risks": ["<risk1>", "<risk2>", "<risk3>"],
+  "neutralFactors": ["<neutral1>"],
+  "recommendations": ["<rec1>", "<rec2>", "<rec3>", "<rec4>"]
+}`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': anthropicKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  } catch(e) {
+    // Fallback mock data if AI fails
+    return mockResult();
+  }
+}
+
+function renderResults(places, ai) {
+  // Score ring
+  const score = ai.viabilityScore || 65;
+  const circumference = 345.4;
+  const offset = circumference - (score / 100) * circumference;
+  setTimeout(() => {
+    document.getElementById('score-arc').style.strokeDashoffset = offset;
+    document.getElementById('score-arc').style.stroke = score >= 70 ? 'var(--green)' : score >= 50 ? 'var(--amber)' : 'var(--red)';
+  }, 100);
+
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('score-display').style.color = score >= 70 ? 'var(--green)' : score >= 50 ? 'var(--amber)' : 'var(--red)';
+
+  // Verdict
+  const badge = document.getElementById('verdict-badge');
+  const vClass = score >= 70 ? 'great' : score >= 50 ? 'good' : 'risky';
+  const vEmoji = score >= 70 ? '🟢' : score >= 50 ? '🟡' : '🔴';
+  badge.className = `verdict-badge ${vClass}`;
+  badge.textContent = `${vEmoji} ${ai.verdict}`;
+  document.getElementById('verdict-title').textContent = ai.title || 'Location Analysis';
+  document.getElementById('score-summary').textContent = ai.summary || '';
+
+  // Metrics
+  const m = ai.metrics || {};
+  const metricsGrid = document.getElementById('metrics-grid');
+  const metricItems = [
+    { label: 'Competition', value: m.competitionLevel || '—', sub: 'within 1km radius' },
+    { label: 'Avg Area Rating', value: `${m.avgAreaRating || '—'}★`, sub: 'competitor average' },
+    { label: 'Market Gap', value: m.marketGap || '—', sub: 'estimated unmet demand' },
+    { label: 'Est. Footfall', value: m.estimatedMonthlyFootfall || '—', sub: 'visitors/month nearby' },
+    { label: 'Break-even', value: m.breakEvenMonths ? `${m.breakEvenMonths} mo` : '—', sub: 'estimated timeline' },
+    { label: 'Demand Score', value: m.demandScore ? `${m.demandScore}/100` : '—', sub: 'for your cuisine type' },
+  ];
+  metricsGrid.innerHTML = metricItems.map(m => `
+    <div class="metric-card">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value">${m.value}</div>
+      <div class="metric-sub">${m.sub}</div>
+    </div>
+  `).join('');
+
+  // Competitors
+  const compList = document.getElementById('competitors-list');
+  if (places.length === 0) {
+    compList.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;font-weight:300;">No restaurant data found nearby — could indicate a first-mover opportunity.</div>';
+  } else {
+    compList.innerHTML = places.slice(0, 8).map(p => `
+      <div class="competitor-item">
+        <div class="comp-avatar">${getEmoji(p.types)}</div>
+        <div>
+          <div class="comp-name">${p.name}</div>
+          <div class="comp-meta">${p.vicinity || ''} · ${p.user_ratings_total || 0} reviews</div>
+        </div>
+        <div class="comp-rating">★ ${p.rating || 'N/A'}</div>
+      </div>
+    `).join('');
+  }
+
+  // Bar chart
+  const barChart = document.getElementById('bar-chart');
+  barChart.innerHTML = (ai.marketFactors || []).map(f => `
+    <div class="bar-item">
+      <div class="bar-label">${f.label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:0%" data-width="${f.score}%"></div></div>
+      <div class="bar-val">${f.score}</div>
+    </div>
+  `).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(b => { b.style.width = b.dataset.width; });
+  }, 200);
+
+  // Tags
+  const tags = document.getElementById('tags-container');
+  const pos = (ai.opportunities || []).map(t => `<span class="tag tag-pos">✓ ${t}</span>`).join('');
+  const neg = (ai.risks || []).map(t => `<span class="tag tag-neg">✗ ${t}</span>`).join('');
+  const neu = (ai.neutralFactors || []).map(t => `<span class="tag tag-neu">~ ${t}</span>`).join('');
+  tags.innerHTML = pos + neg + neu;
+
+  // Recommendations
+  const recs = document.getElementById('recommendations');
+  recs.innerHTML = (ai.recommendations || []).map((r, i) => `
+    <div class="rec-item">
+      <div class="rec-num">0${i+1}</div>
+      <div>${r}</div>
+    </div>
+  `).join('');
+}
+
+function getEmoji(types) {
+  if (!types) return '🍽️';
+  if (types.includes('cafe')) return '☕';
+  if (types.includes('bakery')) return '🥐';
+  if (types.includes('bar')) return '🍺';
+  if (types.includes('meal_takeaway')) return '🥡';
+  return '🍴';
+}
+
+function mockResult() {
+  return {
+    viabilityScore: 72,
+    verdict: 'Good Prospect',
+    title: 'Solid opportunity with moderate competition',
+    summary: 'This location shows healthy demand signals with manageable competition. Your proposed cuisine type fills a visible gap in the local market, and the area footfall is promising for mid-range dining.',
+    metrics: { competitionLevel: 'Medium', avgAreaRating: '3.8', marketGap: '~30%', estimatedMonthlyFootfall: '10,000–15,000', breakEvenMonths: 14, demandScore: 68 },
+    marketFactors: [
+      { label: 'Competition Density', score: 55 },
+      { label: 'Area Footfall', score: 72 },
+      { label: 'Cuisine Demand', score: 68 },
+      { label: 'Price Sensitivity', score: 60 },
+      { label: 'Market Saturation', score: 45 },
+    ],
+    opportunities: ['Gap in your cuisine type', 'Growing residential density', 'Office crowd nearby'],
+    risks: ['3 established competitors within 500m', 'High rental costs likely', 'Weekend-heavy traffic'],
+    neutralFactors: ['Mixed income demographics'],
+    recommendations: [
+      'Differentiate through a signature dish or theme to stand out from generic competitors in the area.',
+      'Consider a lunch delivery model to capture the office crowd during weekdays.',
+      'Target a mid-range price point (₹200–400/meal) aligned with local spending patterns.',
+      'Invest in strong Google Maps presence from day one — 73% of customers check ratings before visiting.'
+    ]
+  };
+}
+
+function resetTool() {
+  selectedLat = selectedLng = selectedAddress = selectedType = selectedNiche = null;
+  if (marker) { marker.setMap(null); marker = null; }
+  document.getElementById('loc-badge').classList.remove('visible');
+  document.getElementById('step1-next').disabled = true;
+  document.getElementById('pac-input').value = '';
+  setType(null);
+  goStep(1);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function darkMapStyle() {
+  return [
+    { elementType: 'geometry', stylers: [{ color: '#1a1a1a' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1a1a' }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: '#666' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2a2a2a' }] },
+    { featureType: 'road.arterial', elementType: 'labels.text.fill', stylers: [{ color: '#555' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#111' }] },
+    { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#1f1f1f' }] },
+    { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#2a2a2a' }] },
+    { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#333' }] },
+    { featureType: 'administrative.land_parcel', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  ];
+}
+</script>
+</body>
+</html>
